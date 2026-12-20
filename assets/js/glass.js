@@ -124,7 +124,33 @@ void main(){
   const BG = makeGL(bgc, false);
   if (!BG) { root.classList.add("no-webgl"); bgc.remove(); return; }
   root.classList.add("has-webgl");
-  const BG_SCALE = coarse ? .4 : .5;          // soft light → low resolution is invisible, and 4x cheaper
+  const BG_SCALE = coarse ? .6 : .5;          // soft light → low resolution is invisible, and 4x cheaper
+
+  /* Phones: draw the light ONCE, turn it into a still image on a fixed layer, and release WebGL.
+     Safari then only scrolls plain layers — no live canvas — which keeps touch scrolling smooth.
+     Glass on phones uses the frosted CSS version. */
+  if (coarse) {
+    bgc.width = Math.round(innerWidth * BG_SCALE); bgc.height = Math.round(innerHeight * BG_SCALE);
+    const { gl, u } = BG;
+    gl.viewport(0, 0, bgc.width, bgc.height);
+    gl.uniform2f(u.uScreen, innerWidth, innerHeight);
+    gl.uniform2f(u.uSize, innerWidth, innerHeight);
+    gl.uniform2f(u.uOrigin, 0, 0);
+    gl.uniform1f(u.uScale, BG_SCALE);
+    gl.uniform1f(u.uTime, 8); gl.uniform1f(u.uScroll, 0); gl.uniform1f(u.uMode, 0);
+    gl.uniform1f(u.uIntensity, parseFloat(document.body.dataset.glIntensity || "1") * .9);
+    gl.uniform2f(u.uMouse, innerWidth * .7, innerHeight * .2);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const still = document.createElement("div");
+    still.className = "gl-still"; still.setAttribute("aria-hidden", "true");
+    try { still.style.backgroundImage = `url(${bgc.toDataURL("image/jpeg", .9)})`; } catch (e) {}
+    document.body.prepend(still);
+    const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+    bgc.remove();
+    root.classList.replace("has-webgl", "no-webgl");
+    root.classList.add("glass-lite");
+    return;
+  }
   function sizeBG() {
     bgc.width = Math.max(2, Math.round(innerWidth * BG_SCALE));
     bgc.height = Math.max(2, Math.round(innerHeight * BG_SCALE));

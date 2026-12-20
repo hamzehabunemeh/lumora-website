@@ -44,7 +44,7 @@
       card.style.setProperty("--m", m.toFixed(3));
       word.style.opacity = 1 - clamp(m * 2.2);
       ring.style.opacity = clamp((m - .5) * 2);
-      shards.forEach(sh => sh._glass.a = intro * (1 - clamp(m * 1.8)));
+      shards.forEach(sh => { sh._glass.a = intro * (1 - clamp(m * 1.8)); sh.style.opacity = sh._glass.a.toFixed(2); });
       if (copy) { copy.style.opacity = 1 - clamp(p / .32); copy.style.transform = `translateY(${-p * 140}px)`; }
       if (cue) cue.style.opacity = 1 - clamp(p * 6);
       if (end) { end.style.setProperty("--e", e.toFixed(3)); end.classList.toggle("on", e > .02); }
