@@ -11,7 +11,8 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const rtl = () => root.dir === "rtl";
-  const tasks = [];
+  const L = window.LUMORA_L;
+  const tasks = L.jobs;
 
   /* ---------- 1. hero: glass card morphs into an icon tile ---------- */
   const hero = $(".hero-scroll");
@@ -22,43 +23,83 @@
     const word = $(".hc-word", card), ring = $(".hc-ring", card), shards = $$(".shard", card);
     const born = performance.now();
     card._glass = { r: 22, c: 44, s: 1, a: 0 };
-    shards.forEach(s => s._glass = { r: 4, c: 22, s: 1.4, a: 0 });
+    shards.forEach(sh => sh._glass = { r: 4, c: 22, s: 1.4, a: 0 });
+    // The card keeps the start anchor's size and is moved/scaled with transform only,
+    // so the morph never triggers layout. Anchors are measured once (and on resize).
+    let A = null;
+    const measure = () => {
+      const st = stage.getBoundingClientRect(), s0 = aS.getBoundingClientRect(), e0 = aE.getBoundingClientRect();
+      A = { x0: s0.left - st.left, y0: s0.top - st.top, w: s0.width, h: s0.height,
+            x1: e0.left - st.left, y1: e0.top - st.top, k1: e0.width / s0.width };
+      card.style.left = A.x0 + "px"; card.style.top = A.y0 + "px";
+      card.style.width = A.w + "px"; card.style.height = A.h + "px";
+      hero._last = null;
+    };
+    hero.dataset.measure = ""; L.measures.push(measure);
     tasks.push(now => {
-      const hr = hero.getBoundingClientRect();
-      if (hr.bottom < -50 && hero._done) return;          // off screen: nothing to update
-      hero._done = hr.bottom < -50;
-      const span = Math.max(1, hero.offsetHeight - innerHeight);
-      const p = reduce ? 0 : clamp(-hr.top / span);
+      if (hero._lt == null || !A) return;
+      const top = hero._lt - L.y, bottom = top + hero._lh;
+      if (bottom < -50 && hero._done) return;
+      hero._done = bottom < -50;
+      const span = Math.max(1, hero._lh - L.vh);
+      const p = reduce ? 0 : clamp(-top / span);
+      const intro = reduce ? 1 : ease(clamp((now - born - 250) / 1100));
+      const key = p.toFixed(4) + "|" + intro.toFixed(3);
+      if (hero._last === key) return;
+      hero._last = key;
       const m = ease(clamp((p - .06) / .62));
       const e = clamp((p - .56) / .3);
-      const intro = reduce ? 1 : ease(clamp((now - born - 250) / 1100));
-      const st = stage.getBoundingClientRect(), s = aS.getBoundingClientRect(), d = aE.getBoundingClientRect();
-      const w = lerp(s.width, d.width, m), h = lerp(s.height, d.height, m);
-      const x = lerp(s.left, d.left, m) - st.left, y = lerp(s.top, d.top, m) - st.top;
-      const sc = lerp(.86, 1, intro);
-      card.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:scale(${sc});opacity:${intro}`;
-      card._glass.r = lerp(22, Math.min(w, h) * .28, m);
-      card._glass.c = lerp(Math.min(w, h) * .12, 0, clamp(m * 1.4));
+      const k = lerp(1, A.k1, m);
+      const dx = lerp(0, A.x1 - A.x0, m), dy = lerp(0, A.y1 - A.y0, m) + (1 - intro) * 24;
+      card.style.transform = `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${k.toFixed(4)})`;
+      card.style.opacity = intro.toFixed(3);
+      // shape in the card's own (unscaled) pixels: rounded-square tile at the end
+      card._glass.r = lerp(22, Math.min(A.w, A.h) * .28, m);
+      card._glass.c = lerp(Math.min(A.w, A.h) * .12, 0, clamp(m * 1.4));
       card._glass.s = lerp(1, 1.25, m);
       card._glass.a = intro;
-      card.style.setProperty("--m", m.toFixed(3));
-      word.style.opacity = 1 - clamp(m * 2.2);
-      ring.style.opacity = clamp((m - .5) * 2);
+      word.style.opacity = (1 - clamp(m * 2.2)).toFixed(3);
+      ring.style.opacity = clamp((m - .5) * 2).toFixed(3);
       shards.forEach(sh => { sh._glass.a = intro * (1 - clamp(m * 1.8)); sh.style.opacity = sh._glass.a.toFixed(2); });
-      if (copy) { copy.style.opacity = 1 - clamp(p / .32); copy.style.transform = `translateY(${-p * 140}px)`; }
-      if (cue) cue.style.opacity = 1 - clamp(p * 6);
-      if (end) { end.style.setProperty("--e", e.toFixed(3)); end.classList.toggle("on", e > .02); }
+      if (copy) { copy.style.opacity = (1 - clamp(p / .32)).toFixed(3); copy.style.transform = `translate3d(0,${(-p * 140).toFixed(1)}px,0)`; }
+      if (cue) cue.style.opacity = (1 - clamp(p * 6)).toFixed(3);
+      if (end) {
+        const kids = end._k || (end._k = [...end.children].filter(c => !c.classList.contains("anchor-end")));
+        const o = e.toFixed(3), ty = ((1 - e) * 34).toFixed(1);
+        if (end._e !== o) { end._e = o; kids.forEach(c => { c.style.opacity = o; c.style.transform = `translate3d(0,${ty}px,0)`; }); }
+        end.classList.toggle("on", e > .02);
+      }
     });
   }
 
   /* ---------- 2. services stack: covered cards sink back ---------- */
   const stack = $$(".stack-card");
-  if (stack.length) tasks.push(() => {
-    const rs = stack.map(c => c.getBoundingClientRect());
-    if (rs[0].top > innerHeight || rs[rs.length - 1].bottom < 0) return;
-    const vals = rs.map((r, i) => i < rs.length - 1 && !reduce ? clamp((r.bottom - rs[i + 1].top) / r.height).toFixed(2) : "0");
-    stack.forEach((c, i) => { if (c._cv !== vals[i]) { c._cv = vals[i]; c.style.setProperty("--cover", vals[i]); } });
-  });
+  const stackBox = $(".stack");
+  if (stack.length && stackBox) {
+    stackBox.dataset.measure = "";
+    let S = null;
+    L.measures.push(() => {
+      const gap = parseFloat(getComputedStyle(stackBox).rowGap) || 0;
+      let off = 0;
+      S = stack.map(c => { const h = c.offsetHeight, o = { off, h, stick: parseFloat(getComputedStyle(c).top) || 0 }; off += h + gap; return o; });
+    });
+    tasks.push(() => {
+      if (!S || stackBox._lt == null) return;
+      const base = stackBox._lt - L.y, end = base + stackBox._lh;
+      if (base > L.vh || end < 0) return;
+      // where each sticky card is drawn right now, from layout numbers only
+      const vis = S.map(o => Math.min(Math.max(o.stick, base + o.off), end - o.h));
+      stack.forEach((c, i) => {
+        const v = i < S.length - 1 && !reduce ? clamp((vis[i] + S[i].h - vis[i + 1]) / S[i].h) : 0;
+        const key = v.toFixed(3);
+        if (c._cv === key) return;
+        c._cv = key;
+        // transform + opacity only: no custom properties, so nothing inside the card restyles
+        c.style.transform = v ? `scale(${(1 - v * .055).toFixed(4)})` : "";
+        (c._dim || (c._dim = c.querySelector(".stack-dim"))).style.opacity = (v * .55).toFixed(3);
+      });
+    });
+  }
 
   /* ---------- 3. work rail: vertical scroll drives a horizontal track ---------- */
   const rail = $(".rail-scroll");
@@ -69,13 +110,13 @@
       rail.style.height = reduce ? "auto" : (innerHeight + extra) + "px";
       rail._extra = extra;
     };
-    size(); addEventListener("resize", size); addEventListener("load", size);
+    rail.dataset.measure = ""; size(); L.measures.unshift(size);
     tasks.push(() => {
-      if (reduce) return;
-      const r = rail.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      const span = Math.max(1, rail.offsetHeight - innerHeight);
-      const p = clamp(-r.top / span);
+      if (reduce || rail._lt == null) return;
+      const top = rail._lt - L.y;
+      if (top + rail._lh < 0 || top > L.vh) return;
+      const span = Math.max(1, rail._lh - L.vh);
+      const p = clamp(-top / span);
       const dx = p * (rail._extra || 0) * (rtl() ? 1 : -1);
       track.style.transform = `translate3d(${dx}px,0,0)`;
       if (bar) bar.style.transform = `scaleX(${p})`;
@@ -117,19 +158,19 @@
       pos = dots.map(d => { const [x, y] = offs(d); return [x + d.offsetWidth / 2, y + d.offsetHeight / 2]; });
       cw = cap.offsetWidth; chh = cap.offsetHeight; lastCap = -1;
     };
-    measure(); addEventListener("resize", measure); addEventListener("load", measure);
-    new MutationObserver(measure).observe(root, { attributes: true, attributeFilter: ["dir"] });
+    L.measures.push(measure);
     tasks.push(() => {
-      const r = pr.getBoundingClientRect();
-      if (r.top > innerHeight || r.bottom < 0) return;
-      const p = reduce ? 0 : clamp((innerHeight * .8 - r.top) / Math.max(innerHeight * .5, r.height * .8));
+      if (pr._lt == null) return;
+      const r = { top: pr._lt - L.y, height: pr._lh }; r.bottom = r.top + r.height;
+      if (r.top > L.vh || r.bottom < 0) return;
+      const p = reduce ? 0 : clamp((L.vh * .8 - r.top) / Math.max(L.vh * .5, r.height * .8));
       const f = p * (dots.length - 1), i = Math.min(dots.length - 2, Math.floor(f)), k = ease(f - i);
       if (Math.abs(f - lastCap) > .001) {
         lastCap = f;
         const cx = lerp(pos[i][0], pos[i + 1][0], k), cy = lerp(pos[i][1], pos[i + 1][1], k);
         cap.style.transform = `translate3d(${(cx - cw / 2).toFixed(1)}px,${(cy - chh / 2).toFixed(1)}px,0)`;
       }
-      cap._glass.a = clamp((innerHeight - r.top) / 200) * clamp(r.bottom / 200);
+      cap._glass.a = clamp((L.vh - r.top) / 200) * clamp(r.bottom / 200);
       const near = Math.round(f), on = Math.abs(f - near) < .35 ? near : -1;
       if (on !== lastIn) { lastIn = on; dots.forEach((d, j) => d.classList.toggle("in-cap", j === on)); }
     });
@@ -149,16 +190,7 @@
   });
 
   /* ---------- run ---------- */
-  // only work while something moves: scrolling, resizing, or the hero intro
-  let until = performance.now() + 1800, looping = false;
-  const loop = now => {
-    tasks.forEach(f => f(now));
-    if (now < until) requestAnimationFrame(loop); else looping = false;
-  };
-  const kick = () => { until = Math.max(until, performance.now() + 700); if (!looping) { looping = true; requestAnimationFrame(loop); } };
-  addEventListener("scroll", kick, { passive: true });
-  addEventListener("resize", kick);
-  addEventListener("load", kick);
-  new MutationObserver(kick).observe(root, { attributes: true, attributeFilter: ["dir"] });
-  looping = true; requestAnimationFrame(loop);
+  // runs inside the shared one-rAF scheduler (main.js); keep frames alive for the hero intro
+  L.measure();
+  L.kick(1900);
 })();

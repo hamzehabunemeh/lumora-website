@@ -32,7 +32,7 @@
   $$(".lang-btn").forEach(b => b.addEventListener("click", () => {
     lang = root.lang === "ar" ? "en" : "ar";
     document.body.style.opacity = 0;
-    setTimeout(() => { applyLang(lang); document.body.style.opacity = ""; onScroll(); }, 220);
+    setTimeout(() => { applyLang(lang); document.body.style.opacity = ""; L.measure(); }, 220);
   }));
 
   /* ---------- statement: split into words ---------- */
@@ -47,12 +47,13 @@
         });
       });
       el.innerHTML = out.join("");
+      el._ws = null; el._wn = -1;
     });
   }
 
   /* ---------- smooth scroll ---------- */
   let lenis = null;
-  if (!reduce && window.Lenis) {
+  if (!reduce && finePointer && window.Lenis) {
     lenis = new Lenis({ lerp: .14, smoothWheel: true, wheelMultiplier: 1 });
     const raf = t => { lenis.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
@@ -65,45 +66,83 @@
   }));
 
   /* ---------- header + progress + scroll-driven values ---------- */
+  /* ---------- shared layout cache + one frame scheduler ----------
+     Layout positions are measured only when the layout can change (load, resize, fonts,
+     language, content size). Every scroll frame then works from numbers — no
+     getBoundingClientRect, no forced layout — and all effects run in ONE rAF. */
+  const L = window.LUMORA_L = {
+    y: scrollY, vh: innerHeight, docH: document.documentElement.scrollHeight, gen: 0,
+    jobs: [], measures: [],
+    top: el => el._lt, h: el => el._lh,
+    measure() {
+      L.measures.forEach(f => f());                 // may change sizes (e.g. the work rail height)
+      const y = scrollY;
+      L.vh = innerHeight; L.docH = document.documentElement.scrollHeight;
+      $$("[data-scroll],[data-measure]").forEach(el => {
+        // layout position: sticky children must not skew it, so use offsetTop chains
+        let t = 0, n = el; while (n) { t += n.offsetTop; n = n.offsetParent; }
+        el._lt = t; el._lh = el.offsetHeight;
+      });
+      L.gen++; L.kick(400);
+    },
+    until: 0, queued: false,
+    kick(ms = 120) {
+      L.until = Math.max(L.until, performance.now() + ms);
+      if (!L.queued) { L.queued = true; requestAnimationFrame(L.run); }
+    },
+    run(now) {
+      L.y = scrollY;
+      L.jobs.forEach(f => f(now));
+      if (now < L.until) requestAnimationFrame(L.run); else L.queued = false;
+    }
+  };
+  let mt; const remeasure = () => { clearTimeout(mt); mt = setTimeout(() => L.measure(), 60); };
+  addEventListener("resize", remeasure);
+  addEventListener("load", () => L.measure());
+  document.fonts && document.fonts.ready.then(() => L.measure());
+  new ResizeObserver(remeasure).observe(document.body);
+  new MutationObserver(remeasure).observe(root, { attributes: true, attributeFilter: ["dir", "lang"] });
+  addEventListener("scroll", () => L.kick(), { passive: true });
+
   const header = $(".header");
   const bar = $(".progress span");
   const wa = $(".wa-float");
   const driven = $$("[data-scroll]");
-  let lastY = 0;
   function onScroll() {
-    const y = window.scrollY, vh = innerHeight;
-    const max = document.documentElement.scrollHeight - vh;
-    if (bar) bar.style.setProperty("--p", max > 0 ? (y / max).toFixed(4) : 0);
-    if (header) {
-      header.classList.toggle("scrolled", y > 30);
-    }
-    if (wa) wa.classList.toggle("show", y > 300);
-    lastY = y;
+    const y = L.y, vh = L.vh;
+    const max = L.docH - vh;
+    const bp = max > 0 ? Math.min(1, y / max).toFixed(3) : "0";
+    if (bar && bar._p !== bp) { bar._p = bp; bar.style.setProperty("--p", bp); }
+    const sc = y > 30; if (header && header._sc !== sc) { header._sc = sc; header.classList.toggle("scrolled", sc); }
+    const ws = y > 300; if (wa && wa._s !== ws) { wa._s = ws; wa.classList.toggle("show", ws); }
     driven.forEach(el => {
-      const r = el.getBoundingClientRect();
-      if (r.bottom < -vh * .5 || r.top > vh * 1.5) return;
+      if (el._lt == null) return;
+      const top = el._lt - y, height = el._lh, bottom = top + height;
+      if (bottom < -vh * .5 || top > vh * 1.5) return;
       const mode = el.dataset.scroll;
       let p;
-      if (mode === "exit") p = Math.min(1, Math.max(0, -r.top / (r.height * .8)));          // 0 → 1 as element scrolls out
-      else if (mode === "enter") p = Math.min(1, Math.max(0, (vh - r.top) / (vh * .9)));     // 0 → 1 as element enters
-      else p = Math.min(1, Math.max(0, (vh * .85 - r.top) / (r.height * .9)));              // progress through element
+      if (mode === "exit") p = Math.min(1, Math.max(0, -top / (height * .8)));
+      else if (mode === "enter") p = Math.min(1, Math.max(0, (vh - top) / (vh * .9)));
+      else p = Math.min(1, Math.max(0, (vh * .85 - top) / (height * .9)));
       const pv = p.toFixed(3);
       if (el._pv === pv) return;
       el._pv = pv;
+      // --p is non-inheriting (@property), so set it only where it is used
       el.style.setProperty("--p", pv);
+      (el._pt || (el._pt = $$(".process-line i, .ghost-mark", el))).forEach(t => t.style.setProperty("--p", pv));
       if (el.hasAttribute("data-words")) {
-        const ws = $$(".w", el), n = reduce ? ws.length : Math.round(p * ws.length * 1.05);
-        ws.forEach((w, i) => w.classList.toggle("on", i < n));
+        const ws = el._ws || (el._ws = $$(".w", el)), n = reduce ? ws.length : Math.round(p * ws.length * 1.05);
+        if (el._wn !== n) { el._wn = n; ws.forEach((w, i) => w.classList.toggle("on", i < n)); }
       }
       if (el.classList.contains("process")) {
-        const steps = $$(".step", el);
-        steps.forEach((s, i) => s.classList.toggle("lit", reduce || p >= i / Math.max(1, steps.length - 1) - .02));
+        const steps = el._steps || (el._steps = $$(".step", el));
+        const lit = reduce ? steps.length : steps.filter((s, i) => p >= i / Math.max(1, steps.length - 1) - .02).length;
+        if (el._lit !== lit) { el._lit = lit; steps.forEach((s, i) => s.classList.toggle("lit", i < lit)); }
       }
     });
   }
-  addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", onScroll);
-  onScroll();
+  L.jobs.push(onScroll);
+  L.measure();
 
   /* ---------- reveal on enter ---------- */
   const io = new IntersectionObserver(entries => entries.forEach(e => {
@@ -191,52 +230,42 @@
   }
 
   /* ---------- dotted wave canvas (brand motif) ---------- */
+  let lastTouchScroll = -1e9;
+  addEventListener("scroll", () => { lastTouchScroll = performance.now(); }, { passive: true });
   $$("canvas[data-wave]").forEach(cv => {
     const ctx = cv.getContext("2d");
-    let w, h, dpr, visible = true, t = 0;
+    let w, h, visible = false, t = 0, last = 0;
     const size = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2);
+      const dpr = Math.min(devicePixelRatio || 1, finePointer ? 2 : 1.5);
       w = cv.clientWidth; h = cv.clientHeight;
       cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size(); addEventListener("resize", size);
-    new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(cv);
-    const draw = () => {
-      if (visible) {
-        ctx.clearRect(0, 0, w, h);
-        const cols = Math.floor(w / 14), rows = 26;
-        for (let r = 0; r < rows; r++) {
-          const depth = r / rows;
-          for (let c = 0; c <= cols; c++) {
-            const x = (c / cols) * w;
-            const base = h * (.25 + depth * .8);
-            const y = base
-              - Math.sin(c * .045 + t + r * .22) * (22 + depth * 30)
-              - Math.cos(c * .021 - t * .6) * 28 * (1 - depth * .5);
-            const a = (.12 + depth * .55) * (.5 + .5 * Math.sin(c * .08 + t * 2 + r));
-            ctx.fillStyle = `rgba(${60 + depth * 40},${150 + depth * 40},255,${a.toFixed(3)})`;
-            ctx.fillRect(x, y, 1.6 + depth * .8, 1.6 + depth * .8);
-          }
+    const step = finePointer ? 14 : 20, rows = finePointer ? 26 : 16;
+    const draw = now => {
+      if (!visible) return;
+      requestAnimationFrame(draw);
+      if (now - last < 33) return;                                   // ~30fps is plenty for a slow wave
+      if (!finePointer && now - lastTouchScroll < 160) return;        // let the phone scroll first
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+      const cols = Math.floor(w / step);
+      for (let r = 0; r < rows; r++) {
+        const depth = r / rows, sz = 1.6 + depth * .8;
+        ctx.fillStyle = `rgb(${60 + depth * 40 | 0},${150 + depth * 40 | 0},255)`;
+        const base = h * (.25 + depth * .8), amp = 22 + depth * 30, amp2 = 28 * (1 - depth * .5), al = .12 + depth * .55;
+        for (let c = 0; c <= cols; c++) {
+          const x = (c / cols) * w;
+          const y = base - Math.sin(c * .045 + t + r * .22) * amp - Math.cos(c * .021 - t * .6) * amp2;
+          ctx.globalAlpha = al * (.5 + .5 * Math.sin(c * .08 + t * 2 + r));
+          ctx.fillRect(x, y, sz, sz);
         }
-        t += reduce ? 0 : .008;
       }
-      if (!reduce) requestAnimationFrame(draw);
+      ctx.globalAlpha = 1;
+      t += reduce ? 0 : .016;
     };
-    draw();
+    new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was) requestAnimationFrame(draw); }).observe(cv);
   });
-
-  /* ---------- quote form (FormSubmit) ---------- */
-  const form = $("#quote-form");
-  if (form) {
-    const next = $('input[name="_next"]', form);
-    if (next) next.value = new URL("thanks.html", location.href).href;   // works on any host / domain
-    form.addEventListener("submit", () => {
-      $('input[name="Services"]', form).value =
-        $$("input[data-service]:checked", form).map(c => c.value).join(", ") || "—";
-      const btn = $('button[type="submit"]', form);
-      if (btn) { btn.disabled = true; btn.style.opacity = .7; }
-    });
-  }
 
   /* ---------- year ---------- */
   $$("[data-year]").forEach(el => el.textContent = new Date().getFullYear());

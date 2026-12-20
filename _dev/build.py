@@ -244,6 +244,7 @@ def services_stack():
     for i,(sv,ic,a) in enumerate(SERVICES,1):
         chips="".join(f'<span class="chip"><i></i><span data-i18n="{sv}.i{j}">{en(f"{sv}.i{j}")}</span></span>' for j in range(1,4))
         out.append(f'''<a class="stack-card card" href="services.html#{a}" style="--i:{i-1}">
+  <span class="stack-dim" aria-hidden="true"></span>
   <div class="stack-top"><span class="icon">{I[ic]}</span><span class="num">0{i} / 06</span></div>
   <div class="stack-body">
    {t(sv+".t","h3","h-md")}

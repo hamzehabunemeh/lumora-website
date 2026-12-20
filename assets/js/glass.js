@@ -15,6 +15,7 @@ uniform vec2 uScreen;     // viewport, css px
 uniform vec2 uSize;       // this canvas, css px
 uniform vec2 uOrigin;     // canvas top-left on screen, css px
 uniform float uScale;     // device px per css px for this canvas
+uniform float uZoom;      // element's CSS scale (transform), screen px per local px
 uniform float uTime, uScroll, uIntensity, uMode;
 uniform vec2 uMouse;
 uniform vec4 uShape;      // radius, chamfer, strength, alpha
@@ -67,7 +68,7 @@ float sdShape(vec2 p, vec2 b, float r, float c){
 }
 void main(){
   vec2 local = vec2(gl_FragCoord.x, uSize.y*uScale - gl_FragCoord.y) / uScale;   // css px, y down
-  vec2 p = uOrigin + local;
+  vec2 p = uOrigin + local * uZoom;
   if (uMode < .5) { gl_FragColor = vec4(bg(p, 0.), 1.); return; }
   float px = 1. / uScale;
   vec2 b = uSize * .5;
@@ -83,6 +84,7 @@ void main(){
   float bulge = edge*edge;
   vec2 disp = -n * bulge * bw * 1.5 * uShape.z - lp * .06 * uShape.z;
   vec3 rc;
+  disp *= uZoom;
   rc.r = bg(p + disp*1.00, .55).r;
   rc.g = bg(p + disp*1.10, .55).g;
   rc.b = bg(p + disp*1.22, .55).b;
@@ -113,7 +115,7 @@ void main(){
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const u = {}; ["uScreen","uSize","uOrigin","uScale","uTime","uScroll","uIntensity","uMode","uMouse","uShape"].forEach(n => u[n] = gl.getUniformLocation(pr, n));
+    const u = {}; ["uScreen","uSize","uOrigin","uScale","uZoom","uTime","uScroll","uIntensity","uMode","uMouse","uShape"].forEach(n => u[n] = gl.getUniformLocation(pr, n));
     return { gl, u };
   }
 
@@ -129,16 +131,16 @@ void main(){
   /* Phones: draw the light ONCE, turn it into a still image on a fixed layer, and release WebGL.
      Safari then only scrolls plain layers — no live canvas — which keeps touch scrolling smooth.
      Glass on phones uses the frosted CSS version. */
-  if (coarse) {
-    bgc.width = Math.round(innerWidth * BG_SCALE); bgc.height = Math.round(innerHeight * BG_SCALE);
+  function goStill(intensity) {
+    bgc.width = Math.round(innerWidth * .6); bgc.height = Math.round(innerHeight * .6);
     const { gl, u } = BG;
     gl.viewport(0, 0, bgc.width, bgc.height);
     gl.uniform2f(u.uScreen, innerWidth, innerHeight);
     gl.uniform2f(u.uSize, innerWidth, innerHeight);
     gl.uniform2f(u.uOrigin, 0, 0);
-    gl.uniform1f(u.uScale, BG_SCALE);
+    gl.uniform1f(u.uScale, .6); gl.uniform1f(u.uZoom, 1);
     gl.uniform1f(u.uTime, 8); gl.uniform1f(u.uScroll, 0); gl.uniform1f(u.uMode, 0);
-    gl.uniform1f(u.uIntensity, parseFloat(document.body.dataset.glIntensity || "1") * .9);
+    gl.uniform1f(u.uIntensity, intensity);
     gl.uniform2f(u.uMouse, innerWidth * .7, innerHeight * .2);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const still = document.createElement("div");
@@ -147,10 +149,14 @@ void main(){
     document.body.prepend(still);
     const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
     bgc.remove();
+    document.querySelectorAll(".glass-canvas").forEach(c => c.remove());
     root.classList.replace("has-webgl", "no-webgl");
     root.classList.add("glass-lite");
-    return;
   }
+  /* Phones: draw the light ONCE as a still image and release WebGL, so Safari only scrolls
+     plain layers. Glass there is the frosted CSS version. */
+  if (coarse) { goStill(parseFloat(document.body.dataset.glIntensity || "1") * .9); return; }
+
   function sizeBG() {
     bgc.width = Math.max(2, Math.round(innerWidth * BG_SCALE));
     bgc.height = Math.max(2, Math.round(innerHeight * BG_SCALE));
@@ -189,8 +195,16 @@ void main(){
     gl.uniform2f(u.uMouse, mx, my);
   }
 
+  // watchdog: if this computer can't hold ~45fps with live glass, switch to the still version
+  let wdN = 0, wdSum = 0, wdLast = 0, stopped = false;
   function frame(now) {
-    if (!running) return;
+    if (!running || stopped) return;
+    if (wdLast && wdN < 120) {
+      const dt = now - wdLast;
+      if (dt < 250) { wdSum += dt; wdN++; }
+      if (wdN === 120 && wdSum / wdN > 22) { stopped = true; goStill(baseIntensity * .9); return; }
+    }
+    wdLast = now;
     mx += (tmx - mx) * .1; my += (tmy - my) * .1;
     const sy = scrollY / innerHeight;
     // background & glass shading at ~30fps; on phones it pauses while the finger is scrolling,
@@ -203,6 +217,7 @@ void main(){
       gl.uniform2f(u.uSize, innerWidth, innerHeight);
       gl.uniform2f(u.uOrigin, 0, 0);
       gl.uniform1f(u.uScale, BG_SCALE);
+      gl.uniform1f(u.uZoom, 1);
       gl.uniform1f(u.uMode, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -223,7 +238,7 @@ void main(){
       const rad = g.r != null ? g.r : +(el.dataset.radius || 24);
       const ch = g.c != null ? g.c : +(el.dataset.chamfer || 0);
       const st = g.s != null ? g.s : +(el.dataset.strength || 1);
-      const key = `${w}|${h}|${rad.toFixed(1)}|${ch.toFixed(1)}|${a.toFixed(2)}`;
+      const key = `${w}|${h}|${rad.toFixed(1)}|${ch.toFixed(1)}|${a.toFixed(2)}|${(r.width / (w||1)).toFixed(3)}`;
       if (!tick && key === o.last) continue;              // nothing changed: skip
       o.last = key;
       const { gl, u } = o;
@@ -231,6 +246,7 @@ void main(){
       gl.uniform2f(u.uSize, w, h);
       gl.uniform2f(u.uOrigin, r.left, r.top);
       gl.uniform1f(u.uScale, S);
+      gl.uniform1f(u.uZoom, w ? r.width / w : 1);
       gl.uniform1f(u.uMode, 1);
       gl.uniform4f(u.uShape, rad, ch, st, a);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
