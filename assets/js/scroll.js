@@ -137,6 +137,16 @@
   });
 
   /* ---------- run ---------- */
-  const loop = now => { tasks.forEach(f => f(now)); requestAnimationFrame(loop); };
-  requestAnimationFrame(loop);
+  // only work while something moves: scrolling, resizing, or the hero intro
+  let until = performance.now() + 1800, looping = false;
+  const loop = now => {
+    tasks.forEach(f => f(now));
+    if (now < until) requestAnimationFrame(loop); else looping = false;
+  };
+  const kick = () => { until = Math.max(until, performance.now() + 700); if (!looping) { looping = true; requestAnimationFrame(loop); } };
+  addEventListener("scroll", kick, { passive: true });
+  addEventListener("resize", kick);
+  addEventListener("load", kick);
+  new MutationObserver(kick).observe(root, { attributes: true, attributeFilter: ["dir"] });
+  looping = true; requestAnimationFrame(loop);
 })();
