@@ -150,7 +150,8 @@ void main(){
   addEventListener("pointermove", e => { tmx = e.clientX; tmy = e.clientY; }, { passive: true });
   const baseIntensity = parseFloat(document.body.dataset.glIntensity || "1");
   const t0 = performance.now();
-  let lastBG = 0, running = true;
+  let lastBG = 0, running = true, lastScroll = -1e9;
+  addEventListener("scroll", () => { lastScroll = performance.now(); }, { passive: true });
   document.addEventListener("visibilitychange", () => { running = !document.hidden; if (running) requestAnimationFrame(frame); });
 
   function common(o, now, sy) {
@@ -166,7 +167,9 @@ void main(){
     if (!running) return;
     mx += (tmx - mx) * .1; my += (tmy - my) * .1;
     const sy = scrollY / innerHeight;
-    const tick = now - lastBG > 33;                       // background & glass shading at ~30fps
+    // background & glass shading at ~30fps; on phones it pauses while the finger is scrolling,
+    // so the GPU only has to composite the page (that is what makes Safari scrolling smooth)
+    const tick = now - lastBG > 33 && !(coarse && now - lastScroll < 180);
     if (tick) {
       lastBG = now;
       const { gl, u } = BG;
@@ -182,7 +185,7 @@ void main(){
       const a = g.a != null ? g.a : 1;
       const r = el.getBoundingClientRect();
       const vis = a > .01 && el.offsetWidth > 2 && r.bottom > 0 && r.top < innerHeight;
-      o.c.style.visibility = vis ? "" : "hidden";
+      if (vis !== o.vis) { o.vis = vis; o.c.style.visibility = vis ? "" : "hidden"; }
       if (!vis) continue;
       const w = el.offsetWidth, h = el.offsetHeight;          // layout size (ignores transforms)
       const S = dpr;

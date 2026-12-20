@@ -643,11 +643,11 @@ html.no-webgl .capsule{background:linear-gradient(180deg,rgba(255,255,255,.14),r
 /* ---------- responsive ---------- */
 @media (max-width:860px){
   .hero-scroll{height:230vh}
-  .hero-grid{grid-template-columns:1fr;align-content:center;gap:22px;padding-top:calc(var(--header-h) + 30px);padding-bottom:30px}
+  .hero-grid{grid-template-columns:1fr;align-content:start;gap:clamp(14px,2.6svh,24px);padding-top:calc(var(--header-h) + clamp(18px,3.5svh,34px));padding-bottom:20px}
   .shard.s1{left:-8%;top:-7%}
   .shard.s2{right:-8%;bottom:-7%}
-  .anchor-start{order:-1;width:min(44vw,200px)}
-  .hero-copy h1{margin:16px 0 16px}
+  .anchor-start{order:-1;width:min(44vw,200px,25svh)}
+  .hero-copy h1{margin:12px 0 14px;font-size:clamp(40px,min(12vw,7.2svh),64px)}
   .hero-copy .lead{margin-bottom:26px;font-size:16px}
   .hero-end{width:88vw}
   .anchor-end{width:104px;height:104px;margin-bottom:26px}
@@ -684,3 +684,10 @@ html.rm .rail-viewport{overflow-x:auto}
 .hero-card,.capsule{contain:layout}
 
 .header .wrap{position:relative;z-index:1}
+/* hero card wordmark scales with the card */
+.hero-card{container-type:size}
+@container (min-width:1px){
+  .hc-word{bottom:8cqh;gap:2.4cqh}
+  .hc-word b{font-size:8.4cqw;letter-spacing:.42em}
+  .hc-word small{font-size:3.9cqw;letter-spacing:.32em;white-space:nowrap}
+}

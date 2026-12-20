@@ -81,12 +81,16 @@
     lastY = y;
     driven.forEach(el => {
       const r = el.getBoundingClientRect();
+      if (r.bottom < -vh * .5 || r.top > vh * 1.5) return;
       const mode = el.dataset.scroll;
       let p;
       if (mode === "exit") p = Math.min(1, Math.max(0, -r.top / (r.height * .8)));          // 0 → 1 as element scrolls out
       else if (mode === "enter") p = Math.min(1, Math.max(0, (vh - r.top) / (vh * .9)));     // 0 → 1 as element enters
       else p = Math.min(1, Math.max(0, (vh * .85 - r.top) / (r.height * .9)));              // progress through element
-      el.style.setProperty("--p", p.toFixed(4));
+      const pv = p.toFixed(3);
+      if (el._pv === pv) return;
+      el._pv = pv;
+      el.style.setProperty("--p", pv);
       if (el.hasAttribute("data-words")) {
         const ws = $$(".w", el), n = reduce ? ws.length : Math.round(p * ws.length * 1.05);
         ws.forEach((w, i) => w.classList.toggle("on", i < n));

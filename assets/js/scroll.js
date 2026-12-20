@@ -32,8 +32,7 @@
       const intro = reduce ? 1 : ease(clamp((now - born - 250) / 1100));
       const st = stage.getBoundingClientRect(), s = aS.getBoundingClientRect(), d = aE.getBoundingClientRect();
       const w = lerp(s.width, d.width, m), h = lerp(s.height, d.height, m);
-      const hb = (document.querySelector(".header")?.offsetHeight || 78) + 14 + h * .12 * (1 - m);  // keep clear of the header bar
-      const x = lerp(s.left, d.left, m) - st.left, y = Math.max(hb, lerp(s.top, d.top, m) - st.top);
+      const x = lerp(s.left, d.left, m) - st.left, y = lerp(s.top, d.top, m) - st.top;
       const sc = lerp(.86, 1, intro);
       card.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:scale(${sc});opacity:${intro}`;
       card._glass.r = lerp(22, Math.min(w, h) * .28, m);
@@ -53,13 +52,10 @@
   /* ---------- 2. services stack: covered cards sink back ---------- */
   const stack = $$(".stack-card");
   if (stack.length) tasks.push(() => {
-    stack.forEach((c, i) => {
-      const next = stack[i + 1];
-      if (!next) { c.style.setProperty("--cover", 0); return; }
-      const r = c.getBoundingClientRect(), n = next.getBoundingClientRect();
-      const cover = clamp((r.bottom - n.top) / r.height);
-      c.style.setProperty("--cover", reduce ? 0 : cover.toFixed(3));
-    });
+    const rs = stack.map(c => c.getBoundingClientRect());
+    if (rs[0].top > innerHeight || rs[rs.length - 1].bottom < 0) return;
+    const vals = rs.map((r, i) => i < rs.length - 1 && !reduce ? clamp((r.bottom - rs[i + 1].top) / r.height).toFixed(2) : "0");
+    stack.forEach((c, i) => { if (c._cv !== vals[i]) { c._cv = vals[i]; c.style.setProperty("--cover", vals[i]); } });
   });
 
   /* ---------- 3. work rail: vertical scroll drives a horizontal track ---------- */
@@ -110,17 +106,28 @@
     const cap = $(".capsule", pr); if (!cap) return;
     const dots = $$(".step-dot", pr);
     cap._glass = { r: 999, c: 0, s: 1.1, a: 1 };
+    let pos = [], cw = 0, chh = 0;
+    const measure = () => {
+      const r = pr.getBoundingClientRect();
+      pos = dots.map(d => { const b = d.getBoundingClientRect(); return [b.left + b.width / 2 - r.left, b.top + b.height / 2 - r.top]; });
+      cw = cap.offsetWidth; chh = cap.offsetHeight;
+    };
+    measure(); addEventListener("resize", measure); addEventListener("load", measure);
+    new MutationObserver(measure).observe(root, { attributes: true, attributeFilter: ["dir"] });
+    let lastCap = -1, lastIn = -1;
     tasks.push(() => {
       const r = pr.getBoundingClientRect();
+      if (r.top > innerHeight || r.bottom < 0) return;
       const p = reduce ? 0 : clamp((innerHeight * .8 - r.top) / Math.max(innerHeight * .5, r.height * .8));
       const f = p * (dots.length - 1), i = Math.min(dots.length - 2, Math.floor(f)), k = ease(f - i);
-      const a = dots[i].getBoundingClientRect(), b = dots[i + 1].getBoundingClientRect();
-      const cx = lerp(a.left + a.width / 2, b.left + b.width / 2, k) - r.left;
-      const cy = lerp(a.top + a.height / 2, b.top + b.height / 2, k) - r.top;
-      cap.style.transform = `translate3d(${cx - cap.offsetWidth / 2}px,${cy - cap.offsetHeight / 2}px,0)`;
-      const vis = clamp((innerHeight - r.top) / 200) * clamp(r.bottom / 200);
-      cap._glass.a = vis;
-      dots.forEach((d, j) => d.classList.toggle("in-cap", Math.abs(f - j) < .35));
+      if (Math.abs(f - lastCap) > .001) {
+        lastCap = f;
+        const cx = lerp(pos[i][0], pos[i + 1][0], k), cy = lerp(pos[i][1], pos[i + 1][1], k);
+        cap.style.transform = `translate3d(${(cx - cw / 2).toFixed(1)}px,${(cy - chh / 2).toFixed(1)}px,0)`;
+      }
+      cap._glass.a = clamp((innerHeight - r.top) / 200) * clamp(r.bottom / 200);
+      const near = Math.round(f), on = Math.abs(f - near) < .35 ? near : -1;
+      if (on !== lastIn) { lastIn = on; dots.forEach((d, j) => d.classList.toggle("in-cap", j === on)); }
     });
   });
 
