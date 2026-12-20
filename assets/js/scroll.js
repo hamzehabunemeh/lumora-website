@@ -25,6 +25,8 @@
     shards.forEach(s => s._glass = { r: 4, c: 22, s: 1.4, a: 0 });
     tasks.push(now => {
       const hr = hero.getBoundingClientRect();
+      if (hr.bottom < -50 && hero._done) return;          // off screen: nothing to update
+      hero._done = hr.bottom < -50;
       const span = Math.max(1, hero.offsetHeight - innerHeight);
       const p = reduce ? 0 : clamp(-hr.top / span);
       const m = ease(clamp((p - .06) / .62));
@@ -71,6 +73,7 @@
     tasks.push(() => {
       if (reduce) return;
       const r = rail.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
       const span = Math.max(1, rail.offsetHeight - innerHeight);
       const p = clamp(-r.top / span);
       const dx = p * (rail._extra || 0) * (rtl() ? 1 : -1);
@@ -106,15 +109,16 @@
     const cap = $(".capsule", pr); if (!cap) return;
     const dots = $$(".step-dot", pr);
     cap._glass = { r: 999, c: 0, s: 1.1, a: 1 };
-    let pos = [], cw = 0, chh = 0;
+    let pos = [], cw = 0, chh = 0, lastCap = -1, lastIn = -1;
+    // layout positions relative to .process — offsets ignore the reveal transforms,
+    // so the capsule lands exactly on each number
+    const offs = (el) => { let x = 0, y = 0; while (el && el !== pr) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return [x, y]; };
     const measure = () => {
-      const r = pr.getBoundingClientRect();
-      pos = dots.map(d => { const b = d.getBoundingClientRect(); return [b.left + b.width / 2 - r.left, b.top + b.height / 2 - r.top]; });
-      cw = cap.offsetWidth; chh = cap.offsetHeight;
+      pos = dots.map(d => { const [x, y] = offs(d); return [x + d.offsetWidth / 2, y + d.offsetHeight / 2]; });
+      cw = cap.offsetWidth; chh = cap.offsetHeight; lastCap = -1;
     };
     measure(); addEventListener("resize", measure); addEventListener("load", measure);
     new MutationObserver(measure).observe(root, { attributes: true, attributeFilter: ["dir"] });
-    let lastCap = -1, lastIn = -1;
     tasks.push(() => {
       const r = pr.getBoundingClientRect();
       if (r.top > innerHeight || r.bottom < 0) return;
