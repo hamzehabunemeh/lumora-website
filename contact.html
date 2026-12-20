@@ -23,7 +23,7 @@
 <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body data-page="contact">
+<body data-page="contact" data-gl-intensity="0.82">
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 <div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>
 <div class="cursor-glow" aria-hidden="true"></div>
@@ -65,7 +65,10 @@
    <a class="card contact-item" href="https://www.instagram.com/lumoradigitals.jo" target="_blank" rel="noopener" data-reveal><span class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg></span><span><small data-i18n="ct.ig">Instagram</small><strong>@lumoradigitals.jo</strong></span></a>
    <div class="card contact-item" data-reveal><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><span><small data-i18n="ct.loc">Location</small><strong data-i18n="loc" style="direction:inherit">Amman, Jordan</strong></span></div>
   </div>
-  <div class="card form-card" data-reveal>
+  <div class="form-shell" data-reveal>
+  <span class="corner-shard c1" aria-hidden="true"></span><span class="corner-shard c2" aria-hidden="true"></span>
+  <div class="form-card glass-chamfer">
+   <div class="form-done" aria-hidden="true"><div class="done-tile"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div><span data-i18n="fm.sending">Sending your request…</span></div>
    <h2 class="h-md" data-i18n="fm.title">Request a Quote</h2>
    <p data-i18n="fm.lead">Fill in the form and we'll get back to you shortly.</p>
    <form id="quote-form" method="POST" action="https://formsubmit.co/lumoradigitalsjo@gmail.com">
@@ -88,6 +91,7 @@
      <button class="btn btn-primary" type="submit"><span data-i18n="fm.send">Send Request</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
    </form>
+  </div>
   </div>
  </div>
 </section>
@@ -127,6 +131,8 @@
 <a class="wa-float" href="https://wa.me/962779230903" target="_blank" rel="noopener" aria-label="WhatsApp" data-i18n-attr="aria-label:wa.label"><svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5.3-.5v-.5c0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4ZM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4a9.8 9.8 0 0 1-1.5-5.2C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 0 1 2.9 6.9c0 5.4-4.4 9.8-9.8 9.8Zm8.4-18.2A11.8 11.8 0 0 0 .2 12c0 2.1.5 4.1 1.6 5.9L.1 24l6.3-1.7c1.7.9 3.7 1.4 5.6 1.4 6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.4-8.3Z"/></svg></a>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/lenis.min.js"></script>
+<script src="assets/js/glass.js"></script>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/scroll.js"></script>
 </body>
 </html>

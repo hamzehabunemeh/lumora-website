@@ -9,6 +9,8 @@ Home · About (with Meet the Founder) · Services · Our Work · FAQ · Contact 
 ## Features
 - English by default, Arabic with full RTL, switched by the language button (the choice is remembered)
 - Smooth scrolling (Lenis), short scroll-driven animations, cursor spotlight on cards, icons that grow with the mouse, magnetic buttons
+- WebGL light background (`assets/js/glass.js`) with real liquid-glass refraction that works in every browser, iPhone Safari included; falls back to frosted CSS glass when WebGL is unavailable
+- Interactive scrolling (`assets/js/scroll.js`): hero glass card that morphs into an icon tile, stacked service cards, horizontal work rail with a magnifying lens, a glass capsule that travels through the process steps, and a quote form that morphs into a glowing tile on submit
 - Animated dotted-wave background taken from the brand identity
 - Quote form handled by **FormSubmit** (submissions arrive by email)
 - Self-hosted fonts (Sora, Manrope, Alexandria), no external requests

@@ -242,6 +242,7 @@ C = {
 "fm.services": ("Which services are you interested in?", "ما الخدمات التي تهمّك؟"),
 "fm.msg": ("Tell us about your project", "أخبرنا عن مشروعك"),
 "fm.msg.ph": ("Your goals, timeline, anything that helps us understand what you need…", "أهدافك، الوقت المتوقع، وأي تفاصيل تساعدنا على فهم ما تحتاجه…"),
+"fm.sending": ("Sending your request…", "جارٍ إرسال طلبك…"),
 "fm.send": ("Send Request", "أرسل الطلب"),
 "fm.note": ("By sending this form you agree to our <a href=\"privacy.html\">Privacy Policy</a>.", "بإرسالك هذا النموذج فإنك توافق على <a href=\"privacy.html\">سياسة الخصوصية</a>."),
 "opt.s1": ("Website", "موقع إلكتروني"), "opt.s2": ("Digital Marketing", "تسويق رقمي"), "opt.s3": ("Graphic Design", "تصميم جرافيكي"),

@@ -85,7 +85,7 @@ def head(page, title_k, desc_k, path):
 <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body data-page="{page}">
+<body data-page="{page}" data-gl-intensity="{1 if page=="home" else 0.82}">
 <a class="skip" href="#main" data-i18n="skip">{en("skip")}</a>
 <div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>
 <div class="cursor-glow" aria-hidden="true"></div>
@@ -152,7 +152,9 @@ def footer():
 <a class="wa-float" href="{WA}" target="_blank" rel="noopener" aria-label="WhatsApp" data-i18n-attr="aria-label:wa.label">{I["wa"]}</a>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/lenis.min.js"></script>
+<script src="assets/js/glass.js"></script>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/scroll.js"></script>
 </body>
 </html>
 '''
@@ -211,7 +213,7 @@ def process():
    <h2 class="h-lg" data-reveal data-i18n="p.title">{en("p.title")}</h2></div>
    {t("p.lead","p","lead",'data-reveal')}
   </div>
-  <div class="process" data-scroll data-stagger><div class="process-line"><i></i></div>{steps}</div>
+  <div class="process" data-scroll data-stagger><div class="process-line"><i></i></div><div class="capsule" data-glass data-radius="999" data-strength="1.1" aria-hidden="true"></div>{steps}</div>
  </div>
 </section>'''
 
@@ -237,78 +239,101 @@ def cta():
 </section>'''
 
 # ================= pages =================
+def services_stack():
+    out=[]
+    for i,(sv,ic,a) in enumerate(SERVICES,1):
+        chips="".join(f'<span class="chip"><i></i><span data-i18n="{sv}.i{j}">{en(f"{sv}.i{j}")}</span></span>' for j in range(1,4))
+        out.append(f'''<a class="stack-card card" href="services.html#{a}" style="--i:{i-1}">
+  <div class="stack-top"><span class="icon">{I[ic]}</span><span class="num">0{i} / 06</span></div>
+  <div class="stack-body">
+   {t(sv+".t","h3","h-md")}
+   {t(sv+".d","p","lead")}
+   <div class="stack-chips">{chips}</div>
+  </div>
+  <span class="link-arrow"><span data-i18n="cta.learn">{en("cta.learn")}</span>{I["arrow"]}</span>
+</a>''')
+    return f'<div class="stack">{"".join(out)}</div>'
+
+def work_rail():
+    out=[]
+    for name,cat,img,url in WORK:
+        out.append(f'''<article class="card work-card rail-card">
+  <a class="work-media lens-zone" href="{url}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+   <span class="badge" data-i18n="wk.badge">{en("wk.badge")}</span>
+   <img src="assets/img/work/{img}.webp" alt="{name} website preview" loading="lazy" width="1200" height="750">
+  </a>
+  <div class="work-body">
+   <div>{t(cat,"div","cat")}<h3>{name}</h3></div>
+   <a class="btn btn-ghost btn-sm" href="{url}" target="_blank" rel="noopener" aria-label="View project: {name}"><span data-i18n="cta.project">{en("cta.project")}</span>{I["ext"]}</a>
+  </div>
+</article>''')
+    return "".join(out)
+
 def home():
     marquee_items = "".join(f"<span>{strip(en(s+'.t'))}</span>" for s,_,_ in SERVICES)
-    main = f'''<section class="hero" data-scroll="exit">
- <div class="hero-wave" aria-hidden="true"><canvas data-wave></canvas></div>
- <div class="wrap hero-inner">
-  <div>
-   <span class="eyebrow" data-reveal data-i18n="h.eyebrow">{en("h.eyebrow")}</span>
-   <h1 class="h-xl split-lines">
-    <span class="line"><span data-i18n="h.l1">{en("h.l1")}</span></span>
-    <span class="line"><span style="--d:.1s" data-i18n="h.l2">{en("h.l2")}</span></span>
-    <span class="line"><span style="--d:.2s" data-i18n="h.l3">{en("h.l3")}</span></span>
-   </h1>
-   <p class="lead" data-reveal style="--d:.35s" data-i18n="h.lead">{en("h.lead")}</p>
-   <div class="hero-ctas" data-reveal style="--d:.45s">
-    <a class="btn btn-primary" href="contact.html#quote"><span data-i18n="cta.quote">{en("cta.quote")}</span>{I["arrow"]}</a>
-    <a class="btn btn-ghost" href="work.html"><span data-i18n="cta.work">{en("cta.work")}</span>{I["arrow"]}</a>
+    main = f'''<section class="hero-scroll" id="hero">
+ <div class="hero-stage">
+  <div class="wrap hero-grid">
+   <div class="hero-copy">
+    <span class="eyebrow" data-reveal data-i18n="h.eyebrow">{en("h.eyebrow")}</span>
+    <h1 class="h-xl split-lines">
+     <span class="line"><span data-i18n="h.l1">{en("h.l1")}</span></span>
+     <span class="line"><span style="--d:.1s" data-i18n="h.l2">{en("h.l2")}</span></span>
+     <span class="line"><span style="--d:.2s" data-i18n="h.l3">{en("h.l3")}</span></span>
+    </h1>
+    <p class="lead" data-reveal style="--d:.35s" data-i18n="h.lead">{en("h.lead")}</p>
+    <div class="hero-ctas" data-reveal style="--d:.45s">
+     <a class="btn btn-primary" href="contact.html#quote"><span data-i18n="cta.quote">{en("cta.quote")}</span>{I["arrow"]}</a>
+     <a class="btn btn-ghost" href="work.html"><span data-i18n="cta.work">{en("cta.work")}</span>{I["arrow"]}</a>
+    </div>
    </div>
+   <div class="card-anchor anchor-start" aria-hidden="true"></div>
   </div>
-  <div class="hero-mark" data-reveal="scale" style="--d:.2s" aria-hidden="true">
-   <div class="halo"></div><div class="ring"></div><div class="ring r2"></div>
-   <div class="mark"><img src="assets/img/brand/icon.webp" alt="" width="600" height="580" fetchpriority="high"></div>
+  <div class="hero-end">
+   <div class="card-anchor anchor-end" aria-hidden="true"></div>
+   <span class="eyebrow" data-i18n="hi.eyebrow">{en("hi.eyebrow")}</span>
+   <h2 class="h-lg" data-i18n="hi.title">{en("hi.title")}</h2>
+   {t("hi.p1","p","lead")}
+   <a class="link-arrow" href="about.html"><span data-i18n="cta.learn">{en("cta.learn")}</span>{I["arrow"]}</a>
   </div>
+  <div class="hero-card" data-glass data-radius="22" data-chamfer="44" aria-hidden="true">
+   <img class="hc-mark" src="assets/img/brand/icon.webp" alt="" width="600" height="579" fetchpriority="high">
+   <div class="hc-ring"></div>
+   <div class="hc-word"><b>LUMORΛ</b><small>DIGITAL &amp; CREATIVE</small></div>
+   <span class="shard s1" data-glass data-radius="4" data-chamfer="22" data-strength="1.4"></span>
+   <span class="shard s2" data-glass data-radius="4" data-chamfer="22" data-strength="1.4"></span>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"><span data-i18n="scroll">{en("scroll")}</span><i></i></div>
  </div>
- <div class="scroll-cue" aria-hidden="true"><span data-i18n="scroll">{en("scroll")}</span><i></i></div>
 </section>
 
 <div class="marquee" aria-hidden="true"><div class="marquee-track">{marquee_items*2}{marquee_items*2}</div></div>
 
 <section class="section">
- <div class="wrap split">
-  <div>
-   <span class="eyebrow" data-reveal data-i18n="hi.eyebrow">{en("hi.eyebrow")}</span>
-   <h2 class="h-lg" style="margin:18px 0 26px" data-reveal data-i18n="hi.title">{en("hi.title")}</h2>
-   {t("hi.p1","p","",'data-reveal')}
-   {t("hi.p2","p","",'data-reveal')}
-   <div class="stat-row" data-reveal>
-    <span class="chip"><i></i><span data-i18n="chip.1">{en("chip.1")}</span></span>
-    <span class="chip"><i></i><span data-i18n="chip.2">{en("chip.2")}</span></span>
-    <span class="chip"><i></i><span data-i18n="chip.3">{en("chip.3")}</span></span>
-   </div>
-   <div style="margin-top:36px" data-reveal><a class="link-arrow" href="about.html"><span data-i18n="cta.learn">{en("cta.learn")}</span>{I["arrow"]}</a></div>
-  </div>
-  <div class="visual-card" data-scroll data-reveal="scale">
-   <img src="assets/img/brand/icon.webp" alt="" loading="lazy" aria-hidden="true">
-   <span class="tag"><span class="chip" style="padding:0;border:0;background:none"><i></i></span><span data-i18n="vis.tag">{en("vis.tag")}</span></span>
-  </div>
- </div>
-</section>
-
-<section class="section" style="padding-top:0">
  <div class="wrap">
   <div class="section-head">
    <div><span class="eyebrow" data-reveal data-i18n="hs.eyebrow">{en("hs.eyebrow")}</span>
    <h2 class="h-lg" data-reveal data-i18n="hs.title">{en("hs.title")}</h2></div>
    {t("hs.lead","p","lead",'data-reveal')}
   </div>
-  {service_cards()}
+  {services_stack()}
  </div>
 </section>
 
 {statement()}
 
-<section class="section" style="padding-top:0">
- <div class="wrap">
-  <div class="section-head">
-   <div><span class="eyebrow" data-reveal data-i18n="hw.eyebrow">{en("hw.eyebrow")}</span>
-   <h2 class="h-lg" data-reveal data-i18n="hw.title">{en("hw.title")}</h2></div>
-   <div data-reveal>{t("hw.lead","p","lead")}<a class="link-arrow" style="margin-top:18px" href="work.html"><span data-i18n="hw.all">{en("hw.all")}</span>{I["arrow"]}</a></div>
+<section class="rail-scroll" id="work">
+ <div class="rail-stage">
+  <div class="wrap rail-head">
+   <div><span class="eyebrow" data-i18n="hw.eyebrow">{en("hw.eyebrow")}</span>
+   <h2 class="h-lg" data-i18n="hw.title">{en("hw.title")}</h2></div>
+   <div>{t("hw.lead","p","lead")}<a class="link-arrow" style="margin-top:14px" href="work.html"><span data-i18n="hw.all">{en("hw.all")}</span>{I["arrow"]}</a></div>
   </div>
-  {work_cards(WORK[:4])}
+  <div class="rail-viewport"><div class="rail-track">{work_rail()}</div></div>
+  <div class="wrap"><div class="rail-progress"><i></i></div></div>
  </div>
 </section>
+<div class="lens" aria-hidden="true"></div>
 
 {process()}
 
@@ -435,7 +460,10 @@ def contact():
    {item(IG,"insta","ct.ig","@lumoradigitals.jo",True)}
    <div class="card contact-item" data-reveal><span class="icon">{I["pin"]}</span><span><small data-i18n="ct.loc">{en("ct.loc")}</small><strong data-i18n="loc" style="direction:inherit">{en("loc")}</strong></span></div>
   </div>
-  <div class="card form-card" data-reveal>
+  <div class="form-shell" data-reveal>
+  <span class="corner-shard c1" aria-hidden="true"></span><span class="corner-shard c2" aria-hidden="true"></span>
+  <div class="form-card glass-chamfer">
+   <div class="form-done" aria-hidden="true"><div class="done-tile">{I["check"]}</div><span data-i18n="fm.sending">{en("fm.sending")}</span></div>
    {t("fm.title","h2","h-md")}
    {t("fm.lead","p")}
    <form id="quote-form" method="POST" action="https://formsubmit.co/{EMAIL}">
@@ -458,6 +486,7 @@ def contact():
      <button class="btn btn-primary" type="submit"><span data-i18n="fm.send">{en("fm.send")}</span>{I["arrow"]}</button>
     </div>
    </form>
+  </div>
   </div>
  </div>
 </section>'''
