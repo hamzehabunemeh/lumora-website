@@ -76,7 +76,6 @@
     if (bar) bar.style.setProperty("--p", max > 0 ? (y / max).toFixed(4) : 0);
     if (header) {
       header.classList.toggle("scrolled", y > 30);
-      if (!root.classList.contains("menu-open")) header.classList.toggle("hidden", y > lastY && y > 400);
     }
     if (wa) wa.classList.toggle("show", y > 300);
     lastY = y;

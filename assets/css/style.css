@@ -126,7 +126,7 @@ html[dir="rtl"] .link-arrow:hover svg{transform:scaleX(-1) translateX(5px)}
 .header{position:fixed;inset-inline:0;top:0;z-index:100;height:var(--header-h);transition:transform .5s var(--ease),background .4s,border-color .4s,backdrop-filter .4s;
   border-bottom:1px solid transparent}
 .header.scrolled{background:rgba(3,5,10,.62);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-color:var(--line)}
-.header.hidden{transform:translateY(-100%)}
+.header.hidden{transform:none}
 .header .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .brand{display:flex;align-items:center;gap:12px}
 .brand img{width:36px;height:33px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(30,143,255,.6))}
@@ -512,8 +512,8 @@ html.has-webgl body{background:#02040a}
 
 /* header: floating liquid-glass pills */
 .header.scrolled{background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-.header::before{content:"";position:absolute;inset:0 0 -30px;pointer-events:none;opacity:0;transition:opacity .4s;
-  background:linear-gradient(180deg,rgba(2,4,10,.8),rgba(2,4,10,.45) 60%,transparent)}
+.header::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:#03050c;border-bottom:1px solid var(--line);box-shadow:0 12px 30px -18px rgba(0,0,0,.9)}
 .header.scrolled::before{opacity:1}
 .nav,.header-actions{position:relative;border-radius:999px;padding:5px;
   background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));
@@ -534,8 +534,8 @@ html.has-webgl body{background:#02040a}
 .hero-copy .lead{margin-bottom:38px}
 .card-anchor{pointer-events:none}
 .anchor-start{justify-self:center;width:min(30vw,410px);aspect-ratio:.86}
-.hero-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-44%);z-index:1;width:min(780px,90vw);
-  display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
+.hero-end{position:absolute;left:50%;top:calc(var(--header-h) + 10px);bottom:0;transform:translateX(-50%);z-index:1;width:min(780px,90vw);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding-bottom:4vh}
 .hero-end.on{pointer-events:auto}
 .anchor-end{width:136px;height:136px;margin-bottom:34px;flex:none}
 .hero-end > :not(.anchor-end){opacity:var(--e,0);transform:translateY(calc((1 - var(--e,0)) * 34px))}
@@ -643,11 +643,13 @@ html.no-webgl .capsule{background:linear-gradient(180deg,rgba(255,255,255,.14),r
 /* ---------- responsive ---------- */
 @media (max-width:860px){
   .hero-scroll{height:230vh}
-  .hero-grid{grid-template-columns:1fr;align-content:center;gap:22px;padding-bottom:30px}
+  .hero-grid{grid-template-columns:1fr;align-content:center;gap:22px;padding-top:calc(var(--header-h) + 30px);padding-bottom:30px}
+  .shard.s1{left:-8%;top:-7%}
+  .shard.s2{right:-8%;bottom:-7%}
   .anchor-start{order:-1;width:min(44vw,200px)}
   .hero-copy h1{margin:16px 0 16px}
   .hero-copy .lead{margin-bottom:26px;font-size:16px}
-  .hero-end{width:88vw;transform:translate(-50%,-46%)}
+  .hero-end{width:88vw}
   .anchor-end{width:104px;height:104px;margin-bottom:26px}
   .hero-end .h-lg{font-size:clamp(28px,8vw,40px)}
   .stack-card{grid-template-columns:1fr;grid-template-rows:auto;min-height:auto;top:calc(var(--header-h) + 10px + var(--i) * 10px)}
@@ -670,7 +672,7 @@ html.no-webgl .capsule{background:linear-gradient(180deg,rgba(255,255,255,.14),r
 /* reduced motion: no pinned scenes */
 html.rm .hero-scroll{height:auto}
 html.rm .hero-stage{position:relative;height:auto;min-height:100svh;overflow:visible;padding-bottom:80px}
-html.rm .hero-end{position:relative;left:auto;top:auto;transform:none;margin:40px auto 0}
+html.rm .hero-end{position:relative;left:auto;top:auto;bottom:auto;transform:none;margin:40px auto 0}
 html.rm .hero-end > *{opacity:1;transform:none}
 html.rm .hero-end .anchor-end{display:none}
 html.rm .rail-stage{position:relative;height:auto;padding-block:120px}
@@ -680,3 +682,5 @@ html.rm .rail-viewport{overflow-x:auto}
 [data-glass]{isolation:isolate}
 .glass-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
 .hero-card,.capsule{contain:layout}
+
+.header .wrap{position:relative;z-index:1}

@@ -31,8 +31,9 @@
       const e = clamp((p - .56) / .3);
       const intro = reduce ? 1 : ease(clamp((now - born - 250) / 1100));
       const st = stage.getBoundingClientRect(), s = aS.getBoundingClientRect(), d = aE.getBoundingClientRect();
-      const x = lerp(s.left, d.left, m) - st.left, y = lerp(s.top, d.top, m) - st.top;
       const w = lerp(s.width, d.width, m), h = lerp(s.height, d.height, m);
+      const hb = (document.querySelector(".header")?.offsetHeight || 78) + 14 + h * .12 * (1 - m);  // keep clear of the header bar
+      const x = lerp(s.left, d.left, m) - st.left, y = Math.max(hb, lerp(s.top, d.top, m) - st.top);
       const sc = lerp(.86, 1, intro);
       card.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:scale(${sc});opacity:${intro}`;
       card._glass.r = lerp(22, Math.min(w, h) * .28, m);
